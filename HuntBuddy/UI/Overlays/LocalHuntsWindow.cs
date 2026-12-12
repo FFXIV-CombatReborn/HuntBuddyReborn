@@ -27,6 +27,8 @@ public class LocalHuntsWindow: M3Window {
 		true) {
 		this.huntBillService = huntBillService;
 		this.markService = markService;
+		this.AllowPinning = false;
+		this.AllowClickthrough = false;
 		this.Size = Vector2.Zero;
 		this.SizeCondition = ImGuiCond.Always;
 

@@ -5,7 +5,6 @@ using System.Text;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Windowing;
-using Dalamud.Utility;
 using ECommons.DalamudServices;
 using HuntBuddy.Models;
 using HuntBuddy.Services;
@@ -32,10 +31,9 @@ public partial class MainWindow: M3ShellWindow {
 	private const string SectionMarks = "Mark Achievements";
 	private const string SectionSettings = "Settings";
 
-	private const string DiscordUrl = "https://discord.gg/p54TZMPnC9";
-
 	private static readonly M3WindowAction[] barActions = [
-		new("##hbr_discord", FontAwesomeIcon.Comments, "Join the Discord"),
+		M3Support.DiscordAction,
+		M3Support.KofiAction,
 	];
 
 	private static readonly Vector2 defaultSize = new(900f, 640f);
@@ -69,14 +67,14 @@ public partial class MainWindow: M3ShellWindow {
 		"Hunt Buddy Reborn###HuntBuddyRebornMain",
 		"hbr",
 		"Hunt Buddy Reborn",
-		"HBR",
+		"HBR - Settings",
 		defaultSize,
 		defaultConstraints) {
 		this.huntBillService = huntBillService;
 		this.markService = markService;
 		this.RespectCloseHotkey = !Plugin.Instance.Configuration.IgnoreCloseHotkey;
-		this.AllowPinning = false;
-		this.AllowClickthrough = false;
+		this.AllowPinning = true;
+		this.AllowClickthrough = true;
 
 		this.AddPage(new M3Page(
 			BillsPageId,
@@ -181,7 +179,7 @@ public partial class MainWindow: M3ShellWindow {
 			"Appearance",
 			FontAwesomeIcon.Palette,
 			SectionSettings,
-			"Accent color, sizes, spacing, animations, and layout",
+			"Accent color, sizes, spacing, animations and layout",
 			this.DrawAppearancePage));
 
 		this.AddPage(new M3Page(
@@ -194,8 +192,9 @@ public partial class MainWindow: M3ShellWindow {
 	}
 
 	protected override M3WindowAction[] WindowActions => barActions;
+	protected override bool PreventResize => Plugin.Instance.Configuration.LockWindowPositions;
 	protected override ImGuiWindowFlags ExtraFlags => Plugin.Instance.Configuration.LockWindowPositions
-		? ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
+		? ImGuiWindowFlags.NoMove
 		: ImGuiWindowFlags.None;
 	protected override bool SupportsSearch => true;
 	protected override string SearchHint => "Search bills, marks, or zones";
@@ -216,16 +215,11 @@ public partial class MainWindow: M3ShellWindow {
 	private static float ActionsColumnWidth(int buttonCount) =>
 		MathF.Max(ImGui.CalcTextSize("Actions").X, IconButtonsWidth(buttonCount));
 
-	protected override void OnWindowAction(int index) => OpenDiscord();
-
-	protected override void PreDrawFold() {
-		if (this.IsPinned || this.IsClickthrough) {
-			this.IsPinned = false;
-			this.IsClickthrough = false;
+	protected override void OnWindowAction(int index) {
+		if ((uint)index < (uint)barActions.Length) {
+			_ = M3Support.HandleWindowAction(barActions[index]);
 		}
 	}
-
-	private static void OpenDiscord() => Util.OpenLink(DiscordUrl);
 
 	public void ToggleWindow() {
 		if (this.IsOpen && this.IsMinimized) {

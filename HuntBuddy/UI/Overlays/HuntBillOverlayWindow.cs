@@ -32,6 +32,8 @@ public unsafe class HuntBillOverlayWindow: M3Window {
 		| ImGuiWindowFlags.NoDocking,
 		false) {
 		this.markService = markService;
+		this.AllowPinning = false;
+		this.AllowClickthrough = false;
 		this.Size = Vector2.Zero;
 		this.SizeCondition = ImGuiCond.Always;
 		this.IsOpen = true;

@@ -43,6 +43,10 @@ public class Configuration: IPluginConfiguration, IM3Settings {
 	public bool UiInlineDescriptions { get; set; } = true;
 	public bool UiIconSidebar { get; set; }
 
+	public Dictionary<string, float> WindowOpacities { get; set; } = [];
+
+	public Dictionary<string, float> WindowBlurs { get; set; } = [];
+
 	bool IM3Settings.UiDescriptionTooltips => !this.UiInlineDescriptions;
 
 	public void Save() => Svc.PluginInterface.SavePluginConfig(this);

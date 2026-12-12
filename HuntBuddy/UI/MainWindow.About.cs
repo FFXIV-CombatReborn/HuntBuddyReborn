@@ -30,8 +30,13 @@ public partial class MainWindow {
 			_ = M3Widgets.Pill("##about_marks", $"{this.markService.Achievements.Count} Mark achievements", s.Tertiary, FontAwesomeIcon.Trophy);
 
 			ImGui.Dummy(new Vector2(0f, M3.Space2));
-			if (M3Widgets.Button("##about_discord", "Discord", M3ButtonStyle.Outlined, FontAwesomeIcon.Comments)) {
-				OpenDiscord();
+			if (M3Support.DiscordButton("##about_discord")) {
+				M3Support.OpenDiscord();
+			}
+
+			ImGui.SameLine(0f, M3.Space2);
+			if (M3Support.KofiButton("##about_kofi")) {
+				M3Support.OpenKofi();
 			}
 		}
 
