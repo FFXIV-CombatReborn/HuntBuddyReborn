@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
-using Dalamud.Interface.Textures;
-using Dalamud.Interface.Textures.TextureWraps;
 using Dalamud.Interface.Utility.Raii;
 using ECommons.DalamudServices;
 using HuntBuddy.Data;
@@ -241,9 +239,8 @@ public partial class MainWindow {
 		List<EliteMarkInfo> visibleMarks,
 		int checkedCount,
 		uint currentTerritory) {
-		IDalamudTextureWrap? iconWrap = LoadAchievementIcon(info.Icon);
-		if (iconWrap != null) {
-			ImGui.Image(iconWrap.Handle, new Vector2(48f) * M3.Scale);
+		if (info.Icon != 0) {
+			M3Widgets.GameIcon(info.Icon, 48f * M3.Scale);
 			ImGui.SameLine();
 		}
 
@@ -621,16 +618,5 @@ public partial class MainWindow {
 		}
 
 		return this.cachedTerritoryName;
-	}
-
-	private static IDalamudTextureWrap? LoadAchievementIcon(uint iconId) {
-		if (iconId == 0) {
-			return null;
-		}
-
-		return Svc.Texture.GetFromGameIcon(new GameIconLookup {
-			IconId = iconId,
-			HiRes = false,
-		}).GetWrapOrDefault();
 	}
 }

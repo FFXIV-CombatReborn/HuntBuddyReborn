@@ -1,4 +1,5 @@
 ﻿using System;
+using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
@@ -27,6 +28,9 @@ public sealed class Plugin: IDalamudPlugin {
 		get;
 	}
 
+	private readonly WindowAppearanceStore windowAppearance = new();
+	private bool windowAppearancePending;
+
 	internal MainWindow MainWindow {
 		get;
 	}
@@ -43,13 +47,15 @@ public sealed class Plugin: IDalamudPlugin {
 
 		this.Configuration = (Configuration)(Svc.PluginInterface.GetPluginConfig() ?? new Configuration());
 		this.Configuration.CharacterMarkProgress ??= [];
+		this.Configuration.WindowOpacities = WindowAppearanceStore.NormalizeOpacities(this.Configuration.WindowOpacities);
+		this.Configuration.WindowBlurs = WindowAppearanceStore.NormalizeBlurs(this.Configuration.WindowBlurs);
 		if (this.Configuration.Version < Configuration.CurrentVersion) {
 			this.Configuration.UiAccentColor = Configuration.DefaultAccent;
 			this.Configuration.Version = Configuration.CurrentVersion;
 			this.Configuration.Save();
 		}
 
-		M3.ElementBaseline = 0.75f;
+		M3.ElementBaseline = M3Appearance.StandardElementBaseline;
 		M3.Initialize(pluginInterface, this.Configuration);
 		M3Brand.Name = Name;
 		M3Brand.Version = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0.0.0.0";
@@ -77,9 +83,17 @@ public sealed class Plugin: IDalamudPlugin {
 	}
 
 	private void DrawUi() {
-		M3Window.DefaultDensity = this.Configuration.UiCompactLayout ? M3Density.Tight : M3Density.Compact;
+		M3Appearance.ApplyDensity();
 		M3.BeginFrame();
+		if (this.windowAppearance.Sync(this.WindowSystem, this.Configuration.WindowOpacities, this.Configuration.WindowBlurs)) {
+			this.windowAppearancePending = true;
+		}
+
 		this.WindowSystem.Draw();
+		if (this.windowAppearancePending && !ImGui.IsAnyItemActive()) {
+			this.windowAppearancePending = false;
+			this.Configuration.Save();
+		}
 	}
 
 	public void OpenConfigUi() => this.MainWindow.Open(MainWindow.SettingsPageId);
@@ -94,6 +108,10 @@ public sealed class Plugin: IDalamudPlugin {
 		Svc.PluginInterface.UiBuilder.Draw -= this.DrawUi;
 		Svc.PluginInterface.UiBuilder.OpenConfigUi -= this.OpenConfigUi;
 		Svc.PluginInterface.UiBuilder.OpenMainUi -= this.OpenMainUi;
+
+		if (this.windowAppearance.Sync(this.WindowSystem, this.Configuration.WindowOpacities, this.Configuration.WindowBlurs) || this.windowAppearancePending) {
+			this.Configuration.Save();
+		}
 
 		HuntBuddyCommands.Disable();
 		Plugin.TeleportConsumer = null;
