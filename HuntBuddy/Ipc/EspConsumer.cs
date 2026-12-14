@@ -1,5 +1,7 @@
 ﻿using System;
+
 using Dalamud.Plugin.Ipc;
+
 using ECommons.DalamudServices;
 
 namespace HuntBuddy.IPC;

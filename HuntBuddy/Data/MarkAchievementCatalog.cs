@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+
 using HuntBuddy.Models;
 
 namespace HuntBuddy.Data;

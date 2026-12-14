@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+
 using Dalamud.Interface.Windowing;
+
 using RebornMaterial;
 
 namespace HuntBuddy.UI;
@@ -65,7 +67,8 @@ internal sealed class WindowAppearanceStore {
 	private static void Store(Dictionary<string, float> values, string id, float? value) {
 		if (value is { } stored) {
 			values[id] = stored;
-		} else {
+		}
+		else {
 			values.Remove(id);
 		}
 	}

@@ -2,7 +2,6 @@ using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
-using Dalamud.Interface.Utility.Raii;
 
 using RebornMaterial;
 
@@ -44,6 +43,7 @@ public partial class MainWindow {
 			CommandRow("/hbr", "Toggles this window.");
 			CommandRow("/hbr reload", "Reloads active daily and weekly hunt bill data.");
 			CommandRow("/hbr local", "Toggles the local hunt marks HUD overlay.");
+			CommandRow("/hbr mini", "Toggles the compact Hunt Bills window.");
 			CommandRow("/hbr next", "Flags the next incomplete hunt target on your map.");
 			CommandRow("/hbr next tp", "Flags the next hunt target and teleports if in another zone.");
 			CommandRow("/hbr route", "Opens the optimal multi-zone Hunt Route page.");
@@ -60,12 +60,9 @@ public partial class MainWindow {
 		Vector2 origin = ImGui.GetCursorScreenPos();
 		M3Brand.DrawLogo(ImGui.GetWindowDrawList(), origin, logoSize);
 
-		using (ImRaii.PushFont(M3.TitleLarge))
-		using (ImRaii.PushColor(ImGuiCol.Text, M3.Scheme.Primary)) {
-			float titleTop = origin.Y + ((logoSize - ImGui.GetTextLineHeight()) * 0.5f);
-			ImGui.SetCursorScreenPos(new Vector2(origin.X + logoSize + M3.Space3, titleTop));
-			ImGui.TextUnformatted("Hunt Buddy Reborn");
-		}
+		Vector2 titleSize = M3Text.Measure(Plugin.Name, M3TypeRole.TitleLarge);
+		ImGui.SetCursorScreenPos(new Vector2(origin.X + logoSize + M3.Space3, origin.Y + ((logoSize - titleSize.Y) * 0.5f)));
+		M3Text.Draw(Plugin.Name, M3TypeRole.TitleLarge, M3.Scheme.Primary);
 
 		ImGui.SetCursorScreenPos(new Vector2(origin.X, origin.Y + logoSize));
 		ImGui.Dummy(Vector2.Zero);

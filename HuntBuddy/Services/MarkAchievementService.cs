@@ -4,16 +4,22 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
+
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Hooking;
 using Dalamud.Plugin.Services;
 using Dalamud.Utility;
+
 using ECommons.DalamudServices;
+
 using FFXIVClientStructs.FFXIV.Client.UI;
+
 using HuntBuddy.Data;
 using HuntBuddy.Models;
+
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
+
 using AchievementSheet = Lumina.Excel.Sheets.Achievement;
 using ClientAchievement = FFXIVClientStructs.FFXIV.Client.Game.UI.Achievement;
 

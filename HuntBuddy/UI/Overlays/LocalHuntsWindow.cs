@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 
@@ -5,6 +6,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
+using Dalamud.Interface.Windowing;
 
 using ECommons.DalamudServices;
 
@@ -17,39 +19,58 @@ using RebornMaterial;
 
 namespace HuntBuddy.UI.Overlays;
 
-public class LocalHuntsWindow: M3Window {
+public class LocalHuntsWindow: M3PanelWindow {
+	private const int OpenMainActionIndex = 0;
+
+	private static readonly Vector2 defaultSize = new(320f, 200f);
+
+	private static readonly WindowSizeConstraints defaultConstraints = new() {
+		MinimumSize = new Vector2(120f, 60f),
+		MaximumSize = new Vector2(1200f, 1200f),
+	};
+
+	private static readonly M3WindowAction[] windowActions = [
+		new("##local_open_main", FontAwesomeIcon.ExpandAlt, "Open the Current Zone page in the full Hunt Buddy Reborn window"),
+	];
+
 	private readonly HuntBillService huntBillService;
 	private readonly MarkAchievementService markService;
+	private Vector2 outerWindowSize;
+	private Vector2 fittedSize;
+	private bool hasFittedSize;
+	private float contentWidth;
 
 	public LocalHuntsWindow(HuntBillService huntBillService, MarkAchievementService markService) : base(
 		"Hunts in current area",
-		ImGuiWindowFlags.NoNavInputs | ImGuiWindowFlags.NoDocking,
-		true) {
+		"HBR - Local Hunts",
+		defaultSize,
+		defaultConstraints) {
 		this.huntBillService = huntBillService;
 		this.markService = markService;
-		this.AllowPinning = false;
-		this.AllowClickthrough = false;
-		this.Size = Vector2.Zero;
-		this.SizeCondition = ImGuiCond.Always;
-
-		this.IsOpen = true;
-		this.ShowCloseButton = false;
+		this.AllowPinning = true;
+		this.AllowClickthrough = true;
+		this.BlocksGameInput = false;
 		this.RespectCloseHotkey = false;
+		this.IsOpen = true;
 	}
 
-	public override void PreOpenCheck() {
-		if (Plugin.Instance.Configuration.HideLocalHuntBackground) {
-			this.Flags |= ImGuiWindowFlags.NoBackground;
-		}
-		else {
-			this.Flags &= ~ImGuiWindowFlags.NoBackground;
-		}
+	protected override string Title => string.Empty;
 
-		if (Plugin.Instance.Configuration.LockWindowPositions) {
-			this.Flags |= ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove;
-		}
-		else {
-			this.Flags &= ~(ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove);
+	protected override M3WindowAction[] WindowActions => windowActions;
+
+	protected override bool PreventResize => true;
+
+	protected override int MinimumActions => windowActions.Length;
+
+	protected override ImGuiWindowFlags ExtraFlags {
+		get {
+			Configuration cfg = Plugin.Instance.Configuration;
+			ImGuiWindowFlags flags = ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNavFocus | ImGuiWindowFlags.NoDocking;
+			if (cfg.HideLocalHuntBackground) {
+				flags |= ImGuiWindowFlags.NoBackground;
+			}
+
+			return flags;
 		}
 	}
 
@@ -72,11 +93,57 @@ public class LocalHuntsWindow: M3Window {
 		return false;
 	}
 
-	public override void Draw() {
+	protected override void DrawAlways() {
+		base.DrawAlways();
+		if (this.IsMinimized) {
+			return;
+		}
+
+		this.outerWindowSize = ImGui.GetWindowSize();
+		if (this.hasFittedSize
+			&& (MathF.Abs(this.outerWindowSize.X - this.fittedSize.X) > 1f
+				|| MathF.Abs(this.outerWindowSize.Y - this.fittedSize.Y) > 1f)) {
+			ImGui.SetWindowSize(this.fittedSize, ImGuiCond.Always);
+		}
+	}
+
+	protected override void DrawBackdrop(float rounding) {
+		if (!Plugin.Instance.Configuration.HideLocalHuntBackground) {
+			base.DrawBackdrop(rounding);
+		}
+	}
+
+	protected override void OnCloseRequested() {
+		Configuration cfg = Plugin.Instance.Configuration;
+		cfg.ShowLocalHunts = false;
+		cfg.Save();
+	}
+
+	protected override void OnWindowAction(int index) {
+		if (index == OpenMainActionIndex) {
+			Plugin.Instance.MainWindow.Open(MainWindow.LocalBillsPageId);
+		}
+	}
+
+	protected override void DrawContents() {
 		Configuration cfg = Plugin.Instance.Configuration;
 		bool canSearchEsp = cfg.EnableXivEspIntegration && Plugin.EspConsumer?.IsAvailable == true;
+		Vector2 bodySize = ImGui.GetWindowSize();
+		float blockOffset = MathF.Max(0f, MathF.Floor((ImGui.GetContentRegionAvail().X - this.contentWidth) * 0.5f));
+		float measuredWidth = 0f;
+
+		if (blockOffset > 0f) {
+			ImGui.Indent(blockOffset);
+		}
 
 		List<MobHuntEntry> entries = this.huntBillService.CurrentAreaMobHuntEntries;
+		if (entries.Count > 0) {
+			float locationStartX = ImGui.GetCursorScreenPos().X;
+			M3Text.Draw(entries[0].TerritoryName, M3TextStyle.Title);
+			measuredWidth = MathF.Max(measuredWidth, ImGui.GetItemRectMax().X - locationStartX);
+			ImGui.Spacing();
+		}
+
 		for (int i = 0; i < entries.Count; i++) {
 			MobHuntEntry entry = entries[i];
 			MobHuntProgress progress = entry.GetProgress();
@@ -85,6 +152,7 @@ public class LocalHuntsWindow: M3Window {
 			}
 
 			using ImRaii.IdDisposable id = ImRaii.PushId((int)entry.MobHuntId);
+			float rowStartX = ImGui.GetCursorScreenPos().X;
 			bool hasLocation = LocationDatabase.Database.ContainsKey(entry.MobHuntId);
 			bool hasSpawnPoints = !hasLocation && SpawnPointDatabase.TryGetSpawnPoints(entry.TerritoryType, out _);
 			bool hasButtons = hasLocation || hasSpawnPoints || canSearchEsp;
@@ -138,6 +206,7 @@ public class LocalHuntsWindow: M3Window {
 
 			if (hasButtons) {
 				ImGui.SameLine();
+				ImGui.SetCursorPosY(ImGui.GetCursorPosY() + ((M3Widgets.IconButtonSize - ImGui.GetTextLineHeight()) * 0.5f));
 			}
 
 			M3Text.Draw(
@@ -149,9 +218,44 @@ public class LocalHuntsWindow: M3Window {
 				M3Badge.Draw("Achievement", M3.Scheme.Warning, $"Needed for {achievement.Name}");
 			}
 
-			if (cfg.ShowLocalHuntIcons) {
+			measuredWidth = MathF.Max(measuredWidth, ImGui.GetItemRectMax().X - rowStartX);
+
+			if (cfg.ShowLocalHuntIcons && entry.Icon != 0) {
+				float iconWidth = InterfaceUtil.GetHuntIconSize(entry).X;
+				ImGui.SetCursorPosX(ImGui.GetCursorPosX() + MathF.Max(0f, MathF.Floor((this.contentWidth - iconWidth) * 0.5f)));
 				InterfaceUtil.DrawHuntIcon(entry);
+				measuredWidth = MathF.Max(measuredWidth, iconWidth);
 			}
 		}
+
+		if (blockOffset > 0f) {
+			ImGui.Unindent(blockOffset);
+		}
+
+		this.contentWidth = MathF.Ceiling(measuredWidth);
+		this.UpdateFittedSize(bodySize, ImGui.GetCursorPosY() - ImGui.GetStyle().ItemSpacing.Y);
+	}
+
+	private void UpdateFittedSize(Vector2 bodySize, float contentHeight) {
+		if (this.outerWindowSize.Y <= 0f || this.outerWindowSize.Y < bodySize.Y) {
+			return;
+		}
+
+		Vector2 chrome = this.outerWindowSize - bodySize;
+		Vector2 pill = M3Widgets.WindowActionsSize(
+			this.TotalWindowActionCount,
+			this.Brand,
+			0f,
+			this.ShowCloseButton,
+			this.IsPinned,
+			this.IsClickthrough,
+			this.ShowWindowOptionsMenu);
+		float headerWidth = (32f * M3.Scale) + (M3.Space2 * 2f) + pill.X;
+		Vector2 viewportMax = ImGui.GetWindowViewport().WorkSize * 0.9f;
+
+		this.fittedSize = new Vector2(
+			MathF.Ceiling(MathF.Min(MathF.Max(this.contentWidth, headerWidth) + chrome.X, viewportMax.X)),
+			MathF.Ceiling(MathF.Min(contentHeight + chrome.Y, viewportMax.Y)));
+		this.hasFittedSize = true;
 	}
 }

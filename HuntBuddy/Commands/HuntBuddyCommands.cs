@@ -1,5 +1,7 @@
 using System;
+
 using Dalamud.Game.Command;
+
 using ECommons.DalamudServices;
 
 namespace HuntBuddy.Commands;
@@ -8,7 +10,7 @@ public static class HuntBuddyCommands {
 	public const string Command = "/hbr";
 
 	private const string HelpMessage =
-		"Toggles UI\nArguments:\nreload - Reloads data\nlocal - Toggles the local hunt marks window\nnext - Flags the next hunt target to find\nnext tp - Flags the next hunt target and teleports if in another zone\nroute - Opens the optimal hunt route page\nlist - list all hunt targets by expansion\nmarks - Opens the Mark of the X achievements page\nmilestones - Opens the hunt kill milestones page\nmarks log - Refreshes and logs all Mark achievement progress and data entries\nsettings - Opens the General settings page";
+		"Toggles UI\nArguments:\nreload - Reloads data\nlocal - Toggles the local hunt marks window\nmini - Toggles the compact hunt bills window\nnext - Flags the next hunt target to find\nnext tp - Flags the next hunt target and teleports if in another zone\nroute - Opens the optimal hunt route page\nlist - list all hunt targets by expansion\nmarks - Opens the Mark of the X achievements page\nmilestones - Opens the hunt kill milestones page\nmarks log - Refreshes and logs all Mark achievement progress and data entries\nsettings - Opens the General settings page";
 
 	public static void Enable() {
 		Svc.Commands.AddHandler(Command, new CommandInfo(OnCommand) {
@@ -28,6 +30,11 @@ public static class HuntBuddyCommands {
 				case "local":
 					Plugin.Instance.Configuration.ShowLocalHunts = !Plugin.Instance.Configuration.ShowLocalHunts;
 					Plugin.Instance.Configuration.Save();
+					break;
+				case "mini":
+				case "compact":
+				case "small":
+					Plugin.Instance.CompactWindow.ToggleWindow();
 					break;
 				case "next":
 					Plugin.Instance.HuntBillService.FlagNextTarget();

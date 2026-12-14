@@ -35,6 +35,14 @@ public sealed class Plugin: IDalamudPlugin {
 		get;
 	}
 
+	internal CompactBillsWindow CompactWindow {
+		get;
+	}
+
+	internal LocalHuntsWindow LocalHuntsWindow {
+		get;
+	}
+
 	public static Plugin Instance {
 		get;
 		internal set;
@@ -67,11 +75,14 @@ public sealed class Plugin: IDalamudPlugin {
 		this.MarkAchievementService = new MarkAchievementService(this.HuntBillService);
 
 		this.MainWindow = new MainWindow(this.HuntBillService, this.MarkAchievementService);
+		this.CompactWindow = new CompactBillsWindow(this.HuntBillService, this.MarkAchievementService);
+		this.LocalHuntsWindow = new LocalHuntsWindow(this.HuntBillService, this.MarkAchievementService);
 
 		this.WindowSystem = new WindowSystem("HuntBuddy");
 		this.WindowSystem.AddWindow(this.MainWindow);
+		this.WindowSystem.AddWindow(this.CompactWindow);
 		this.WindowSystem.AddWindow(new HuntBillOverlayWindow(this.MarkAchievementService));
-		this.WindowSystem.AddWindow(new LocalHuntsWindow(this.HuntBillService, this.MarkAchievementService));
+		this.WindowSystem.AddWindow(this.LocalHuntsWindow);
 
 		Plugin.TeleportConsumer = new TeleportConsumer();
 		Plugin.EspConsumer = new EspConsumer();

@@ -1,8 +1,12 @@
 using System;
 using System.Numerics;
+
 using Dalamud.Interface;
+
 using FFXIVClientStructs.FFXIV.Client.UI;
+
 using HuntBuddy.Models;
+
 using RebornMaterial;
 
 namespace HuntBuddy.UI;
@@ -15,7 +19,7 @@ public partial class MainWindow {
 			"##settings_behavior",
 			"Behavior & Map",
 			FontAwesomeIcon.MapMarkedAlt,
-			subtitle: "Controls map flags, hotkeys, and window locking.")) {
+			subtitle: "Controls map flags, hotkeys, and next-target automation.")) {
 			if (M3Widgets.RowSwitch(
 				"Include hunt area on map by default",
 				ref cfg.IncludeAreaOnMap,
@@ -42,13 +46,6 @@ public partial class MainWindow {
 				"Auto-flag next target on bill completion",
 				ref cfg.AutoFlagNextOnComplete,
 				"Automatically flag the next incomplete hunt target when you finish a target in your current zone.")) {
-				cfg.Save();
-			}
-
-			if (M3Widgets.RowSwitch(
-				"Lock plugin window positions and sizes",
-				ref cfg.LockWindowPositions,
-				"Prevent moving or resizing Hunt Buddy Reborn windows.")) {
 				cfg.Save();
 			}
 		}
@@ -132,6 +129,28 @@ public partial class MainWindow {
 				ref cfg.HideCompletedHunts,
 				"Automatically hide targets once their required kills are reached.",
 				cfg.ShowLocalHunts)) {
+				cfg.Save();
+			}
+		}
+
+		using (M3Card.Begin(
+			"##settings_compact",
+			"Compact Window",
+			FontAwesomeIcon.CompressAlt,
+			M3.Scheme.Primary,
+			subtitle: "A small hunt bills tree grouped by expansion and zone. Toggle it with '/hbr mini'.")) {
+			bool showCompact = Plugin.Instance.CompactWindow.IsOpen;
+			if (M3Widgets.RowSwitch(
+				"Show compact hunt bills window",
+				ref showCompact,
+				"Display a small window listing every active hunt bill target with kill progress and quick map, teleport, and XivEsp buttons.")) {
+				Plugin.Instance.CompactWindow.SetVisible(showCompact);
+			}
+
+			if (M3Widgets.RowSwitch(
+				"Hide completed targets in compact window",
+				ref cfg.CompactHideCompleted,
+				"Hide targets, zones, and expansions once all their required kills are reached.")) {
 				cfg.Save();
 			}
 		}
