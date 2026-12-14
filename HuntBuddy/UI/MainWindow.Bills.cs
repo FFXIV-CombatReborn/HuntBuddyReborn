@@ -1,14 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
+
 using ECommons.DalamudServices;
+
 using HuntBuddy.Data;
 using HuntBuddy.Models;
 using HuntBuddy.Services;
 using HuntBuddy.Utils;
+
 using RebornMaterial;
 
 namespace HuntBuddy.UI;

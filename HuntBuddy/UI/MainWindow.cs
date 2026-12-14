@@ -2,12 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Text;
+
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Windowing;
+
 using ECommons.DalamudServices;
+
 using HuntBuddy.Models;
 using HuntBuddy.Services;
+
 using RebornMaterial;
 
 namespace HuntBuddy.UI;
@@ -67,7 +71,7 @@ public partial class MainWindow: M3ShellWindow {
 		"Hunt Buddy Reborn###HuntBuddyRebornMain",
 		"hbr",
 		"Hunt Buddy Reborn",
-		"HBR - Settings",
+		"HBR - Main",
 		defaultSize,
 		defaultConstraints) {
 		this.huntBillService = huntBillService;
@@ -192,17 +196,13 @@ public partial class MainWindow: M3ShellWindow {
 	}
 
 	protected override M3WindowAction[] WindowActions => barActions;
-	protected override bool PreventResize => Plugin.Instance.Configuration.LockWindowPositions;
-	protected override ImGuiWindowFlags ExtraFlags => Plugin.Instance.Configuration.LockWindowPositions
-		? ImGuiWindowFlags.NoMove
-		: ImGuiWindowFlags.None;
 	protected override bool SupportsSearch => true;
 	protected override string SearchHint => "Search bills, marks, or zones";
 
 	protected override float TopAppBarTrailingWidth {
 		get {
 			if (this.IsBillsPage()) {
-				return IconButtonsWidth(2);
+				return IconButtonsWidth(3);
 			}
 
 			return this.IsMarksPage() ? IconButtonsWidth(3) : 0f;
@@ -280,6 +280,17 @@ public partial class MainWindow: M3ShellWindow {
 				"Flag the next hunt target (/hbr next)",
 				M3ButtonStyle.Text)) {
 				this.huntBillService.FlagNextTarget();
+			}
+
+			ImGui.SameLine();
+
+			if (M3Widgets.IconButton(
+				"##hbr_bills_compact",
+				FontAwesomeIcon.CompressAlt,
+				"Switch to the compact Hunt Bills window (/hbr mini)",
+				M3ButtonStyle.Text)) {
+				Plugin.Instance.CompactWindow.SetVisible(true);
+				this.IsOpen = false;
 			}
 
 			return;

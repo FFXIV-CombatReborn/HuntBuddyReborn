@@ -3,15 +3,21 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using System.Threading.Tasks;
+
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Plugin.Services;
 using Dalamud.Utility;
+
 using ECommons.DalamudServices;
+
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
+
 using HuntBuddy.Data;
 using HuntBuddy.Models;
+
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
+
 using Map = Lumina.Excel.Sheets.Map;
 
 namespace HuntBuddy.Services;

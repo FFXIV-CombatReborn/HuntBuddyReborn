@@ -1,8 +1,12 @@
 using System;
 using System.Numerics;
+
 using Dalamud.Interface;
+
 using ECommons.DalamudServices;
+
 using HuntBuddy.Models;
+
 using RebornMaterial;
 
 namespace HuntBuddy.UI;
@@ -129,31 +133,54 @@ public partial class MainWindow {
 			}
 		}
 
-		using (M3Card.Begin(
+		DrawWindowAppearanceCard(
 			"appearance_window",
 			"Window",
 			FontAwesomeIcon.WindowMaximize,
+			"Also available from the window options menu in the top-right bar.",
+			this);
+
+		DrawWindowAppearanceCard(
+			"appearance_compact_window",
+			"Compact Window",
+			FontAwesomeIcon.CompressAlt,
+			"Also available from the compact window's options menu in its top-right bar.",
+			Plugin.Instance.CompactWindow);
+
+		DrawWindowAppearanceCard(
+			"appearance_local_window",
+			"Local Hunts Window",
+			FontAwesomeIcon.LayerGroup,
+			"Also available from the local hunts window's options menu in its top-right bar.",
+			Plugin.Instance.LocalHuntsWindow);
+	}
+
+	private static void DrawWindowAppearanceCard(string id, string title, FontAwesomeIcon icon, string subtitle, M3FoldWindow window) {
+		using (M3Card.Begin(
+			id,
+			title,
+			icon,
 			M3.Scheme.Secondary,
-			subtitle: "Also available from the window options menu in the top-right bar.")) {
-			bool pinned = this.IsPinned;
-			if (this.AllowPinning && M3Widgets.RowSwitch(
-				"Pin window",
+			subtitle: subtitle)) {
+			bool pinned = window.IsPinned;
+			if (window.AllowPinning && M3Widgets.RowSwitch(
+				$"Pin window##{id}_pin",
 				ref pinned,
 				"Locks the window in place and keeps Escape from closing it.")) {
-				this.IsPinned = pinned;
+				window.IsPinned = pinned;
 			}
 
-			bool clickthrough = this.IsClickthrough;
-			if (this.AllowClickthrough && M3Widgets.RowSwitch(
-				"Clickthrough",
+			bool clickthrough = window.IsClickthrough;
+			if (window.AllowClickthrough && M3Widgets.RowSwitch(
+				$"Clickthrough##{id}_clickthrough",
 				ref clickthrough,
 				"Lets clicks pass through the window. Use the top-right toggle to turn it back off.")) {
-				this.IsClickthrough = clickthrough;
+				window.IsClickthrough = clickthrough;
 			}
 
-			float opacity = (this.WindowOpacity ?? 1f) * 100f;
+			float opacity = (window.WindowOpacity ?? 1f) * 100f;
 			if (M3Widgets.RowDragFloat(
-				"Window opacity",
+				$"Window opacity##{id}_opacity",
 				ref opacity,
 				10f,
 				100f,
@@ -161,12 +188,12 @@ public partial class MainWindow {
 				"Adjusts the transparency of the window and its contents.",
 				step: 5f)) {
 				float normalized = MathF.Round(opacity) / 100f;
-				this.WindowOpacity = normalized >= 0.995f ? null : normalized;
+				window.WindowOpacity = normalized >= 0.995f ? null : normalized;
 			}
 
-			float blur = (this.BackgroundBlur ?? 0f) * 100f;
-			if (this.AllowBackgroundBlur && M3Widgets.RowDragFloat(
-				"Background blur",
+			float blur = (window.BackgroundBlur ?? 0f) * 100f;
+			if (window.AllowBackgroundBlur && M3Widgets.RowDragFloat(
+				$"Background blur##{id}_blur",
 				ref blur,
 				0f,
 				100f,
@@ -174,22 +201,22 @@ public partial class MainWindow {
 				"Blurs the game world behind the window.",
 				step: 5f)) {
 				float normalized = MathF.Round(blur) / 100f;
-				this.BackgroundBlur = normalized <= 0.005f ? null : normalized;
+				window.BackgroundBlur = normalized <= 0.005f ? null : normalized;
 			}
 
-			bool hasWindowOverrides = this.IsPinned || this.IsClickthrough || this.IsTopMost || this.BgAlpha.HasValue || this.WindowOpacity.HasValue || this.BackgroundBlur.HasValue;
+			bool hasWindowOverrides = window.IsPinned || window.IsClickthrough || window.IsTopMost || window.BgAlpha.HasValue || window.WindowOpacity.HasValue || window.BackgroundBlur.HasValue;
 			if (M3Widgets.Button(
-				"##appearance_reset_window",
+				$"##{id}_reset",
 				"Reset window",
 				M3ButtonStyle.Text,
 				FontAwesomeIcon.Undo,
 				enabled: hasWindowOverrides)) {
-				this.IsPinned = false;
-				this.IsClickthrough = false;
-				this.IsTopMost = false;
-				this.BgAlpha = null;
-				this.WindowOpacity = null;
-				this.BackgroundBlur = null;
+				window.IsPinned = false;
+				window.IsClickthrough = false;
+				window.IsTopMost = false;
+				window.BgAlpha = null;
+				window.WindowOpacity = null;
+				window.BackgroundBlur = null;
 			}
 		}
 	}

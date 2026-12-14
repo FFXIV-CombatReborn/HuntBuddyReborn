@@ -1,8 +1,11 @@
 ﻿using System.Numerics;
+
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Textures;
 using Dalamud.Interface.Textures.TextureWraps;
+
 using ECommons.DalamudServices;
+
 using HuntBuddy.Models;
 namespace HuntBuddy.Utils;
 
@@ -20,8 +23,7 @@ public static class InterfaceUtil {
 		}
 
 		Vector2 cursorPos = ImGui.GetCursorScreenPos();
-		Vector2 imageSize = mobHuntEntry.ExpansionId < 3 ? new Vector2(192f, 128f) : new Vector2(210f);
-		imageSize *= ImGui.GetIO().FontGlobalScale * Plugin.Instance.Configuration.IconScale;
+		Vector2 imageSize = GetHuntIconSize(mobHuntEntry);
 		uint backgroundColour = ImGui.ColorConvertFloat4ToU32(Plugin.Instance.Configuration.IconBackgroundColour);
 
 		ImGui.InvisibleButton("##hunt_icon_canvas", imageSize);
@@ -42,6 +44,11 @@ public static class InterfaceUtil {
 		}
 
 		drawList.AddImage(LoadIcon(mobHuntEntry.Icon).Handle, cursorPos, cursorPos + imageSize);
+	}
+
+	public static Vector2 GetHuntIconSize(MobHuntEntry mobHuntEntry) {
+		Vector2 imageSize = mobHuntEntry.ExpansionId < 3 ? new Vector2(192f, 128f) : new Vector2(210f);
+		return imageSize * ImGui.GetIO().FontGlobalScale * Plugin.Instance.Configuration.IconScale;
 	}
 
 	/// <summary>

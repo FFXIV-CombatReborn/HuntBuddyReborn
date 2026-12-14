@@ -1,14 +1,20 @@
 using System;
 using System.Numerics;
+
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Interface;
+
 using ECommons.DalamudServices;
+
 using FFXIVClientStructs.FFXIV.Component.GUI;
+
 using HuntBuddy.Models;
 using HuntBuddy.Services;
+
 using RebornMaterial;
+
 using Bounds = FFXIVClientStructs.FFXIV.Common.Math.Bounds;
 
 namespace HuntBuddy.UI.Overlays;

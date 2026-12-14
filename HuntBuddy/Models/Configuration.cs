@@ -1,7 +1,10 @@
 using System.Collections.Generic;
 using System.Numerics;
+
 using Dalamud.Configuration;
+
 using ECommons.DalamudServices;
+
 using RebornMaterial;
 
 namespace HuntBuddy.Models;
@@ -18,10 +21,11 @@ public class Configuration: IPluginConfiguration, IM3Settings {
 	public bool EnableXivEspIntegration;
 	public bool AutoSetEspSearchOnNextHuntCommand;
 	public bool IncludeAreaOnMap;
-	public bool LockWindowPositions;
 	public bool ShowLocalHunts;
 	public bool ShowLocalHuntIcons;
 	public bool HideLocalHuntBackground;
+	public bool ShowCompactWindow;
+	public bool CompactHideCompleted;
 	public bool HideCompletedHunts;
 	public bool SuppressEliteMarkLocationWarning;
 	public bool IgnoreCloseHotkey;

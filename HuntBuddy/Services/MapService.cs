@@ -1,13 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Text.SeStringHandling;
+
 using ECommons.DalamudServices;
+
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
+
 using HuntBuddy.Data;
+
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
+
 using MapType = FFXIVClientStructs.FFXIV.Client.UI.Agent.MapType;
 
 namespace HuntBuddy.Services;
