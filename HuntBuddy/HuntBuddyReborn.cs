@@ -1,11 +1,11 @@
 ﻿using System;
-using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 using ECommons;
 using ECommons.DalamudServices;
 using HuntBuddy.Commands;
+using HuntBuddy.Config;
 using HuntBuddy.IPC;
 using HuntBuddy.Models;
 using HuntBuddy.Services;
@@ -28,8 +28,7 @@ public sealed class Plugin: IDalamudPlugin {
 		get;
 	}
 
-	private readonly WindowAppearanceStore windowAppearance = new();
-	private bool windowAppearancePending;
+	private readonly ConfigHost configHost;
 
 	internal MainWindow MainWindow {
 		get;
@@ -53,15 +52,8 @@ public sealed class Plugin: IDalamudPlugin {
 
 		ECommonsMain.Init(pluginInterface, this);
 
-		this.Configuration = (Configuration)(Svc.PluginInterface.GetPluginConfig() ?? new Configuration());
-		this.Configuration.CharacterMarkProgress ??= [];
-		this.Configuration.WindowOpacities = WindowAppearanceStore.NormalizeOpacities(this.Configuration.WindowOpacities);
-		this.Configuration.WindowBlurs = WindowAppearanceStore.NormalizeBlurs(this.Configuration.WindowBlurs);
-		if (this.Configuration.Version < Configuration.CurrentVersion) {
-			this.Configuration.UiAccentColor = Configuration.DefaultAccent;
-			this.Configuration.Version = Configuration.CurrentVersion;
-			this.Configuration.Save();
-		}
+		ConfigStore store = ConfigStore.Load(Svc.PluginInterface.ConfigFile.FullName);
+		this.Configuration = store.Config;
 
 		M3.ElementBaseline = M3Appearance.StandardElementBaseline;
 		M3.Initialize(pluginInterface, this.Configuration);
@@ -87,6 +79,9 @@ public sealed class Plugin: IDalamudPlugin {
 		Plugin.TeleportConsumer = new TeleportConsumer();
 		Plugin.EspConsumer = new EspConsumer();
 
+		store.Changed += this.OnSettingChanged;
+		this.configHost = new ConfigHost(pluginInterface, Svc.Framework, Svc.NotificationManager, store, this.WindowSystem);
+
 		HuntBuddyCommands.Enable();
 		Svc.PluginInterface.UiBuilder.Draw += this.DrawUi;
 		Svc.PluginInterface.UiBuilder.OpenConfigUi += this.OpenConfigUi;
@@ -96,14 +91,22 @@ public sealed class Plugin: IDalamudPlugin {
 	private void DrawUi() {
 		M3Appearance.ApplyDensity();
 		M3.BeginFrame();
-		if (this.windowAppearance.Sync(this.WindowSystem, this.Configuration.WindowOpacities, this.Configuration.WindowBlurs)) {
-			this.windowAppearancePending = true;
-		}
-
+		this.configHost.BeforeDraw();
 		this.WindowSystem.Draw();
-		if (this.windowAppearancePending && !ImGui.IsAnyItemActive()) {
-			this.windowAppearancePending = false;
-			this.Configuration.Save();
+		this.configHost.AfterDraw();
+	}
+
+	private void OnSettingChanged(ConfigSetting setting) {
+		switch (setting.Key) {
+			case nameof(this.Configuration.IgnoreCloseHotkey):
+				this.MainWindow.RespectCloseHotkey = !this.Configuration.IgnoreCloseHotkey;
+				break;
+			case nameof(this.Configuration.ShowCompactWindow) when this.CompactWindow.IsOpen != this.Configuration.ShowCompactWindow:
+				this.CompactWindow.SetVisible(this.Configuration.ShowCompactWindow);
+				break;
+			case nameof(this.Configuration.CharacterMarkProgress) when !ConfigStore.Instance.Detecting:
+				this.MarkAchievementService.ReloadProgress();
+				break;
 		}
 	}
 
@@ -120,15 +123,12 @@ public sealed class Plugin: IDalamudPlugin {
 		Svc.PluginInterface.UiBuilder.OpenConfigUi -= this.OpenConfigUi;
 		Svc.PluginInterface.UiBuilder.OpenMainUi -= this.OpenMainUi;
 
-		if (this.windowAppearance.Sync(this.WindowSystem, this.Configuration.WindowOpacities, this.Configuration.WindowBlurs) || this.windowAppearancePending) {
-			this.Configuration.Save();
-		}
-
 		HuntBuddyCommands.Disable();
 		Plugin.TeleportConsumer = null;
 		Plugin.EspConsumer = null;
 		this.MarkAchievementService.Dispose();
 		this.HuntBillService.Dispose();
+		this.configHost.Dispose();
 		this.WindowSystem.RemoveAllWindows();
 		M3.Dispose();
 		ECommonsMain.Dispose();

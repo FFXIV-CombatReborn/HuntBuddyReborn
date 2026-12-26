@@ -342,6 +342,8 @@ public sealed unsafe class MarkAchievementService: IDisposable {
 		this.ProcessProgressQueue(ach, now);
 	}
 
+	public void ReloadProgress() => this.ResetSessionState();
+
 	private void ResetSessionState() {
 		this.activeContentId = 0;
 		this.activeProgress = null;
@@ -427,7 +429,7 @@ public sealed unsafe class MarkAchievementService: IDisposable {
 		}
 
 		if (SetMarkCompleted(this.activeProgress, mark, isChecked)) {
-			Plugin.Instance.Configuration.Save();
+			Models.Configuration.Save();
 		}
 	}
 
@@ -437,7 +439,7 @@ public sealed unsafe class MarkAchievementService: IDisposable {
 		}
 
 		if (SetAllMarksCompleted(this.activeProgress, info, isChecked)) {
-			Plugin.Instance.Configuration.Save();
+			Models.Configuration.Save();
 		}
 	}
 
@@ -532,7 +534,7 @@ public sealed unsafe class MarkAchievementService: IDisposable {
 		}
 
 		if (configChanged) {
-			Plugin.Instance.Configuration.Save();
+			Models.Configuration.Save();
 		}
 	}
 
@@ -695,7 +697,7 @@ public sealed unsafe class MarkAchievementService: IDisposable {
 		}
 
 		if (configChanged) {
-			Plugin.Instance.Configuration.Save();
+			Models.Configuration.Save();
 		}
 	}
 
@@ -726,7 +728,7 @@ public sealed unsafe class MarkAchievementService: IDisposable {
 		}
 
 		if (configChanged) {
-			Plugin.Instance.Configuration.Save();
+			Models.Configuration.Save();
 		}
 	}
 
@@ -903,7 +905,7 @@ public sealed unsafe class MarkAchievementService: IDisposable {
 		}
 
 		if (changed) {
-			Plugin.Instance.Configuration.Save();
+			Models.Configuration.Save();
 		}
 	}
 

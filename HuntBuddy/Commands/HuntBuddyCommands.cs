@@ -4,13 +4,16 @@ using Dalamud.Game.Command;
 
 using ECommons.DalamudServices;
 
+using HuntBuddy.Config;
+using HuntBuddy.Models;
+
 namespace HuntBuddy.Commands;
 
 public static class HuntBuddyCommands {
 	public const string Command = "/hbr";
 
 	private const string HelpMessage =
-		"Toggles UI\nArguments:\nreload - Reloads data\nlocal - Toggles the local hunt marks window\nmini - Toggles the compact hunt bills window\nnext - Flags the next hunt target to find\nnext tp - Flags the next hunt target and teleports if in another zone\nroute - Opens the optimal hunt route page\nlist - list all hunt targets by expansion\nmarks - Opens the Mark of the X achievements page\nmilestones - Opens the hunt kill milestones page\nmarks log - Refreshes and logs all Mark achievement progress and data entries\nsettings - Opens the General settings page";
+		"Toggles UI\nArguments:\nreload - Reloads data\nlocal - Toggles the local hunt marks window\nmini - Toggles the compact hunt bills window\nnext - Flags the next hunt target to find\nnext tp - Flags the next hunt target and teleports if in another zone\nroute - Opens the optimal hunt route page\nlist - list all hunt targets by expansion\nmarks - Opens the Mark of the X achievements page\nmilestones - Opens the hunt kill milestones page\nmarks log - Refreshes and logs all Mark achievement progress and data entries\nsettings - Opens the General settings page\ncfg - Lists, reads and changes settings from chat";
 
 	public static void Enable() {
 		Svc.Commands.AddHandler(Command, new CommandInfo(OnCommand) {
@@ -23,13 +26,21 @@ public static class HuntBuddyCommands {
 
 	public static void OnCommand(string command, string args) {
 		try {
+			string trimmed = args.Trim();
+			if (trimmed.Equals("cfg", StringComparison.OrdinalIgnoreCase) || trimmed.StartsWith("cfg ", StringComparison.OrdinalIgnoreCase)) {
+				foreach (string line in ConfigCommand.Run(ConfigStore.Instance, trimmed[3..])) {
+					Svc.Chat.Print(line);
+				}
+
+				return;
+			}
+
 			switch (args.Trim().ToLowerInvariant()) {
 				case "reload":
 					Plugin.Instance.HuntBillService.RequestReload();
 					break;
 				case "local":
-					Plugin.Instance.Configuration.ShowLocalHunts = !Plugin.Instance.Configuration.ShowLocalHunts;
-					Plugin.Instance.Configuration.Save();
+					ConfigStore.Instance.Set(ConfigSchema.Get<bool>(nameof(Configuration.ShowLocalHunts)), !Plugin.Instance.Configuration.ShowLocalHunts);
 					break;
 				case "mini":
 				case "compact":

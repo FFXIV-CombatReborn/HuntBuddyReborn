@@ -11,6 +11,7 @@ using Dalamud.Interface.Windowing;
 using ECommons.DalamudServices;
 
 using HuntBuddy.Data;
+using HuntBuddy.Config;
 using HuntBuddy.Models;
 using HuntBuddy.Services;
 using HuntBuddy.Utils;
@@ -96,10 +97,8 @@ public sealed class CompactBillsWindow: M3PanelWindow {
 			this.IsOpen = false;
 		}
 
-		Configuration cfg = Plugin.Instance.Configuration;
-		if (cfg.ShowCompactWindow != visible) {
-			cfg.ShowCompactWindow = visible;
-			cfg.Save();
+		if (Plugin.Instance.Configuration.ShowCompactWindow != visible) {
+			ConfigStore.Instance.Set(ConfigSchema.Get<bool>(nameof(Configuration.ShowCompactWindow)), visible);
 		}
 	}
 
@@ -281,7 +280,7 @@ public sealed class CompactBillsWindow: M3PanelWindow {
 		right -= ImGui.CalcTextSize(kills).X;
 		drawList.AddText(
 			new Vector2(right, textY),
-			M3.U32(M3Text.ColorOf(progress.IsComplete ? M3TextStyle.Success : M3TextStyle.Muted)),
+			M3.TextU32(M3Text.ColorOf(progress.IsComplete ? M3TextStyle.Success : M3TextStyle.Muted)),
 			kills);
 		right -= 12f * scale;
 
@@ -296,7 +295,7 @@ public sealed class CompactBillsWindow: M3PanelWindow {
 		string name = M3Navigation.Truncate(entry.Name, MathF.Max(8f * scale, right - left));
 		drawList.AddText(
 			new Vector2(left, textY),
-			M3.U32(M3Text.ColorOf(progress.IsComplete ? M3TextStyle.Muted : M3TextStyle.Body)),
+			M3.TextU32(M3Text.ColorOf(progress.IsComplete ? M3TextStyle.Muted : M3TextStyle.Body)),
 			name);
 
 		bool truncated = name != entry.Name;
