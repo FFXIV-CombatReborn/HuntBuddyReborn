@@ -52,6 +52,7 @@ public partial class MainWindow {
 			CommandRow("/hbr milestones", "Opens the hunt kill milestones achievements view.");
 			CommandRow("/hbr marks log", "Refreshes and logs all hunt achievement progress and Data IDs.");
 			CommandRow("/hbr settings", "Opens the General settings page.");
+			CommandRow("/hbr cfg", "Lists, reads and changes settings from chat.");
 		}
 	}
 

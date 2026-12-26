@@ -9,6 +9,7 @@ using Dalamud.Interface.Windowing;
 
 using ECommons.DalamudServices;
 
+using HuntBuddy.Config;
 using HuntBuddy.Models;
 using HuntBuddy.Services;
 
@@ -65,7 +66,6 @@ public partial class MainWindow: M3ShellWindow {
 	private int cachedRewardsRevision = -1;
 	private DateTime lastRewardsRefreshUtc;
 	private HuntBillService.HuntRewardsSummary cachedRewards;
-	private bool savePending;
 
 	public MainWindow(HuntBillService huntBillService, MarkAchievementService markService) : base(
 		"Hunt Buddy Reborn###HuntBuddyRebornMain",
@@ -172,18 +172,18 @@ public partial class MainWindow: M3ShellWindow {
 
 		this.AddPage(new M3Page(
 			SettingsPageId,
-			"General",
-			FontAwesomeIcon.SlidersH,
+			settingsPage.Label,
+			settingsPage.Icon,
 			SectionSettings,
-			"Map flags, local overlay, icons, and integrations",
-			this.DrawSettingsPage));
+			settingsPage.Description,
+			settingsPage.Draw));
 
 		this.AddPage(new M3Page(
 			AppearancePageId,
-			"Appearance",
-			FontAwesomeIcon.Palette,
+			appearancePage.Label,
+			appearancePage.Icon,
 			SectionSettings,
-			"Accent color, sizes, spacing, animations and layout",
+			appearancePage.Description,
 			this.DrawAppearancePage));
 
 		this.AddPage(new M3Page(
@@ -197,7 +197,7 @@ public partial class MainWindow: M3ShellWindow {
 
 	protected override M3WindowAction[] WindowActions => barActions;
 	protected override bool SupportsSearch => true;
-	protected override string SearchHint => "Search bills, marks, or zones";
+	protected override string SearchHint => "Search bills, marks, zones, or settings";
 
 	protected override float TopAppBarTrailingWidth {
 		get {
@@ -237,26 +237,6 @@ public partial class MainWindow: M3ShellWindow {
 		}
 
 		this.OpenAndRestore();
-	}
-
-	protected override void DrawLast() {
-		if (this.savePending && !ImGui.IsAnyItemActive()) {
-			this.FlushSave();
-		}
-	}
-
-	public override void OnClose() {
-		this.FlushSave();
-		base.OnClose();
-	}
-
-	private void FlushSave() {
-		if (!this.savePending) {
-			return;
-		}
-
-		Plugin.Instance.Configuration.Save();
-		this.savePending = false;
 	}
 
 	protected override void DrawTopAppBarTrailing(in M3TopAppBar.Scope bar) {
@@ -327,8 +307,7 @@ public partial class MainWindow: M3ShellWindow {
 				hideCompleted ? "Hiding completed achievements (click to show all)" : "Showing all achievements (click to hide completed)",
 				M3ButtonStyle.Text,
 				FontAwesomeIcon.EyeSlash)) {
-				Plugin.Instance.Configuration.HideCompletedMarkAchievements = hideCompleted;
-				Plugin.Instance.Configuration.Save();
+				ConfigStore.Instance.Set(ConfigSchema.Get<bool>(nameof(Configuration.HideCompletedMarkAchievements)), hideCompleted);
 			}
 		}
 	}
@@ -362,7 +341,7 @@ public partial class MainWindow: M3ShellWindow {
 		}
 
 		M3Text.Draw(Svc.PlayerState.CharacterName, M3TextStyle.Label);
-		M3Text.Draw($"{completed}/{all.Count} ach - {checkedMarks}/{totalMarks} marks", M3TextStyle.Faint);
+		M3Text.Draw($"{completed}/{all.Count} ach - {checkedMarks}/{totalMarks} marks", M3TextStyle.Muted);
 	}
 
 	protected override void DrawPageHeader() {
@@ -384,20 +363,24 @@ public partial class MainWindow: M3ShellWindow {
 		if (Svc.PlayerState.IsLoaded && Svc.PlayerState.ContentId != 0) {
 			bool anyMarks = this.DrawAchievementsList(null, false, false, query, showEmptyState: false, sectionHeader: anyBills ? "Mark Achievements" : null);
 			bool anyMilestones = this.DrawMilestonesList(query, showEmptyState: false, sectionHeader: (anyBills || anyMarks) ? "Kill Milestones" : null);
-			if (!anyBills && !anyMarks && !anyMilestones) {
+			if (!anyBills && !anyMarks && !anyMilestones && this.settingsResults.Count == 0) {
 				M3Widgets.EmptyState(
 					"##hbr_search_empty",
 					"No matches found",
-					"No hunt bills, Mark achievements, or kill milestones match your search.",
+					"No hunt bills, Mark achievements, kill milestones, or settings match your search.",
 					FontAwesomeIcon.Search);
 			}
 		}
-		else if (!anyBills) {
+		else if (!anyBills && this.settingsResults.Count == 0) {
 			M3Widgets.EmptyState(
 				"##hbr_search_empty_bills",
 				"No matching hunt bills",
 				"Try another mark or zone name, or log in to search Mark achievements.",
 				FontAwesomeIcon.Search);
+		}
+
+		if (this.settingsResults.Count > 0 && M3SettingsSearch.Draw(this.settingsResults, text) is { } page) {
+			this.ShowPage(page.Id);
 		}
 	}
 

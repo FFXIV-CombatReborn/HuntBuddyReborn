@@ -10,6 +10,7 @@ using Dalamud.Interface.Windowing;
 
 using ECommons.DalamudServices;
 
+using HuntBuddy.Config;
 using HuntBuddy.Data;
 using HuntBuddy.Models;
 using HuntBuddy.Services;
@@ -113,11 +114,8 @@ public class LocalHuntsWindow: M3PanelWindow {
 		}
 	}
 
-	protected override void OnCloseRequested() {
-		Configuration cfg = Plugin.Instance.Configuration;
-		cfg.ShowLocalHunts = false;
-		cfg.Save();
-	}
+	protected override void OnCloseRequested() =>
+		ConfigStore.Instance.Set(ConfigSchema.Get<bool>(nameof(Configuration.ShowLocalHunts)), false);
 
 	protected override void OnWindowAction(int index) {
 		if (index == OpenMainActionIndex) {
