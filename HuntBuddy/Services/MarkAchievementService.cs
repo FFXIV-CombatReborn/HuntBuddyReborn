@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 
+using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Hooking;
 using Dalamud.Plugin.Services;
@@ -27,6 +28,9 @@ namespace HuntBuddy.Services;
 
 public sealed unsafe class MarkAchievementService: IDisposable {
 	private const int SlainMarkWindowSeconds = 45;
+	private const int BitmapRequestSettleSeconds = 3;
+	private const int BitmapRequestRetrySeconds = 10;
+	private const int BitmapRequestMaxRetrySeconds = 60;
 
 	private readonly record struct SlainMarkRecord(EliteMarkInfo Mark, float Distance, DateTime TimestampUtc);
 
@@ -51,7 +55,8 @@ public sealed unsafe class MarkAchievementService: IDisposable {
 	private ulong activeContentId;
 	private CharacterMarkProgress? activeProgress;
 	private bool initialSyncRequested;
-	private bool requestedAchievementBitmap;
+	private int bitmapRequestAttempts;
+	private DateTime nextBitmapRequestUtc;
 	private uint? activeRequestId;
 	private DateTime activeRequestSentUtc;
 	private DateTime lastRequestCompletedUtc;
@@ -314,10 +319,7 @@ public sealed unsafe class MarkAchievementService: IDisposable {
 		}
 
 		if (!ach->IsLoaded()) {
-			if (!this.requestedAchievementBitmap && ach->State == ClientAchievement.AchievementState.Invalid) {
-				this.requestedAchievementBitmap = true;
-				ach->RequestCompletedAchievements();
-			}
+			this.RequestAchievementBitmap(ach, DateTime.UtcNow);
 			return;
 		}
 
@@ -342,13 +344,40 @@ public sealed unsafe class MarkAchievementService: IDisposable {
 		this.ProcessProgressQueue(ach, now);
 	}
 
+	private void RequestAchievementBitmap(ClientAchievement* ach, DateTime now) {
+		if (!IsPlayerInWorld()) {
+			this.bitmapRequestAttempts = 0;
+			this.nextBitmapRequestUtc = now.AddSeconds(BitmapRequestSettleSeconds);
+			return;
+		}
+
+		if (now < this.nextBitmapRequestUtc) {
+			return;
+		}
+
+		this.bitmapRequestAttempts++;
+		this.nextBitmapRequestUtc = now.AddSeconds(Math.Min(BitmapRequestRetrySeconds * this.bitmapRequestAttempts, BitmapRequestMaxRetrySeconds));
+		if (this.bitmapRequestAttempts > 1) {
+			Svc.Log.Warning($"[MarkAchievement] Achievement data not received (State={ach->State}), retrying request (attempt {this.bitmapRequestAttempts}).");
+		}
+
+		ach->RequestCompletedAchievements();
+	}
+
+	private static bool IsPlayerInWorld() =>
+		Svc.ClientState.IsLoggedIn
+		&& Svc.Objects.LocalPlayer != null
+		&& !Svc.Condition[ConditionFlag.BetweenAreas]
+		&& !Svc.Condition[ConditionFlag.BetweenAreas51];
+
 	public void ReloadProgress() => this.ResetSessionState();
 
 	private void ResetSessionState() {
 		this.activeContentId = 0;
 		this.activeProgress = null;
 		this.initialSyncRequested = false;
-		this.requestedAchievementBitmap = false;
+		this.bitmapRequestAttempts = 0;
+		this.nextBitmapRequestUtc = DateTime.UtcNow.AddSeconds(BitmapRequestSettleSeconds);
 		this.activeRequestId = null;
 		this.progressRequestQueue.Clear();
 		this.activeMarks.Clear();
