@@ -1,6 +1,7 @@
 using System;
 using Dalamud.Plugin.Ipc;
 using Dalamud.Plugin;
+using ECommons.DalamudServices;
 
 namespace HuntBuddy.Config;
 
@@ -17,42 +18,50 @@ internal sealed class ConfigIpc : IDisposable {
 
 	public ConfigIpc(IDalamudPluginInterface pluginInterface, ConfigStore store) {
 		this.store = store;
-		get = pluginInterface.GetIpcProvider<string, string?>($"{Prefix}Get");
-		set = pluginInterface.GetIpcProvider<string, string, bool>($"{Prefix}Set");
-		setTemporary = pluginInterface.GetIpcProvider<string, string, string, bool>($"{Prefix}SetTemporary");
-		clearTemporary = pluginInterface.GetIpcProvider<string, int>($"{Prefix}ClearTemporary");
-		reset = pluginInterface.GetIpcProvider<string, bool>($"{Prefix}Reset");
-		changed = pluginInterface.GetIpcProvider<string, object>($"{Prefix}Changed");
+		this.get = pluginInterface.GetIpcProvider<string, string?>($"{Prefix}Get");
+		this.set = pluginInterface.GetIpcProvider<string, string, bool>($"{Prefix}Set");
+		this.setTemporary = pluginInterface.GetIpcProvider<string, string, string, bool>($"{Prefix}SetTemporary");
+		this.clearTemporary = pluginInterface.GetIpcProvider<string, int>($"{Prefix}ClearTemporary");
+		this.reset = pluginInterface.GetIpcProvider<string, bool>($"{Prefix}Reset");
+		this.changed = pluginInterface.GetIpcProvider<string, object>($"{Prefix}Changed");
 
-		get.RegisterFunc(Get);
-		set.RegisterFunc(Set);
-		setTemporary.RegisterFunc(SetTemporary);
-		clearTemporary.RegisterFunc(store.ClearTemporary);
-		reset.RegisterFunc(Reset);
-		store.Changed += OnChanged;
+		this.get.RegisterFunc(this.Get);
+		this.set.RegisterFunc(this.Set);
+		this.setTemporary.RegisterFunc(this.SetTemporary);
+		this.clearTemporary.RegisterFunc(this.ClearTemporary);
+		this.reset.RegisterFunc(this.Reset);
+		store.Changed += this.OnChanged;
 	}
 
 	public void Dispose() {
-		store.Changed -= OnChanged;
-		get.UnregisterFunc();
-		set.UnregisterFunc();
-		setTemporary.UnregisterFunc();
-		clearTemporary.UnregisterFunc();
-		reset.UnregisterFunc();
+		this.store.Changed -= this.OnChanged;
+		this.get.UnregisterFunc();
+		this.set.UnregisterFunc();
+		this.setTemporary.UnregisterFunc();
+		this.clearTemporary.UnregisterFunc();
+		this.reset.UnregisterFunc();
 	}
 
 	private string? Get(string path) {
-		return ConfigSchema.FindPath(path) is { } setting ? ConfigJson.Format(setting.GetBoxed(store.Config)) : null;
+		return ConfigSchema.FindPath(path) is { } setting ? ConfigJson.Format(setting.GetBoxed(this.store.Config)) : null;
 	}
 
-	private bool Set(string path, string value) {
-		return ConfigSchema.FindPath(path) is { } setting && ConfigJson.TryParse(setting, value, out var parsed, out _) && store.Set(setting, parsed);
-	}
-
-	private bool SetTemporary(string owner, string path, string value) {
-		return ConfigSchema.FindPath(path) is { } setting
+	private bool Set(string path, string? value) {
+		return value != null
+			&& ConfigSchema.FindPath(path) is { } setting
 			&& ConfigJson.TryParse(setting, value, out var parsed, out _)
-			&& store.SetTemporary(owner, setting, parsed);
+			&& OnFrameworkThread(() => this.store.Set(setting, parsed));
+	}
+
+	private bool SetTemporary(string owner, string path, string? value) {
+		return value != null
+			&& ConfigSchema.FindPath(path) is { } setting
+			&& ConfigJson.TryParse(setting, value, out var parsed, out _)
+			&& OnFrameworkThread(() => this.store.SetTemporary(owner, setting, parsed));
+	}
+
+	private int ClearTemporary(string owner) {
+		return OnFrameworkThread(() => this.store.ClearTemporary(owner));
 	}
 
 	private bool Reset(string path) {
@@ -60,11 +69,17 @@ internal sealed class ConfigIpc : IDisposable {
 			return false;
 		}
 
-		store.Reset(setting);
-		return true;
+		return OnFrameworkThread(() => {
+			this.store.Reset(setting);
+			return true;
+		});
+	}
+
+	private static T OnFrameworkThread<T>(Func<T> action) {
+		return Svc.Framework.RunOnFrameworkThread(action).GetAwaiter().GetResult();
 	}
 
 	private void OnChanged(ConfigSetting setting) {
-		changed.SendMessage(setting.Path);
+		this.changed.SendMessage(setting.Path);
 	}
 }
